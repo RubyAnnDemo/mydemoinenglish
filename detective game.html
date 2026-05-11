@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infographic Investigator: Full Case</title>
+    <style>
+        body { font-family: 'Courier New', Courier, monospace; background-color: #1a1a1a; color: #333; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        #game-container { background: #f4f4f4; width: 95%; max-width: 850px; padding: 30px; border-radius: 5px; box-shadow: 10px 10px 0px #000; border: 3px solid #333; }
+        .header { text-align: center; color: #2c3e50; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 20px; }
+        .stats { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 20px; background: #ddd; padding: 10px; border-radius: 4px; }
+        
+        #infographic-box { background: white; padding: 20px; border-radius: 4px; margin-bottom: 20px; text-align: center; border: 2px solid #333; min-height: 200px; display: flex; flex-direction: column; justify-content: center; }
+        .chart-container { display: flex; align-items: flex-end; justify-content: space-around; height: 160px; margin-top: 20px; border-bottom: 2px solid #333; padding-bottom: 5px; }
+        .bar { width: 40px; background: #2980b9; transition: height 0.6s ease-out; position: relative; border: 1px solid #000; }
+        .bar-label { position: absolute; bottom: -30px; width: 100%; font-size: 11px; font-weight: bold; transform: rotate(-20deg); }
+        
+        #question-text { font-size: 1.1rem; margin-bottom: 20px; line-height: 1.4; color: #000; min-height: 50px; }
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        button { padding: 12px; border: 2px solid #333; border-radius: 4px; background: #fff; cursor: pointer; font-family: inherit; font-weight: bold; transition: 0.2s; }
+        button:hover { background: #333; color: #fff; transform: translate(-2px, -2px); box-shadow: 4px 4px 0px #888; }
+        button.correct { background: #2ecc71 !important; color: white; }
+        button.wrong { background: #e74c3c !important; color: white; }
+        
+        #feedback { margin-top: 15px; text-align: center; font-style: italic; font-weight: bold; height: 25px; }
+        .hidden { display: none; }
+        #final-score { text-align: center; padding: 20px; }
+        .progress-bar { height: 10px; background: #ccc; width: 100%; margin-bottom: 10px; border-radius: 5px; overflow: hidden; }
+        #progress-fill { height: 100%; background: #2980b9; width: 0%; transition: 0.3s; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="start-screen">
+        <h1 class="header">🕵️‍♂️ INFOGRAPHIC INVESTIGATOR</h1>
+        <p style="text-align: center; font-size: 1.1rem;">Twelve pieces of evidence have been tampered with. Analyze the charts, find the truth, and close the case.</p>
+        <div style="text-align: center; margin-top: 30px;"><button onclick="startGame()" style="font-size: 1.5rem; padding: 20px 40px;">OPEN FILES</button></div>
+    </div>
+
+    <div id="quiz-screen" class="hidden">
+        <div class="progress-bar"><div id="progress-fill"></div></div>
+        <div class="stats">
+            <span>LEVEL: <span id="level-num">1</span> / 12</span>
+            <span>SCORE: <span id="score">0</span></span>
+        </div>
+        
+        <div id="infographic-box">
+            <div id="info-title" style="font-weight: bold; text-decoration: underline; margin-bottom: 10px;"></div>
+            <div id="visual-area"></div>
+        </div>
+
+        <div id="question-text"></div>
+        <div class="options-grid" id="options"></div>
+        <div id="feedback"></div>
+    </div>
+
+    <div id="end-screen" class="hidden">
+        <h2 class="header">INVESTIGATION COMPLETE</h2>
+        <div id="final-score"></div>
+        <div style="text-align: center; margin-top: 20px;">
+            <button onclick="location.reload()">RE-OPEN CASE</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        { title: "Evidence 01: Reading Habits", type: "bar", data: [{label: "Print", val: 80}, {label: "E-book", val: 40}, {label: "Audio", val: 20}], question: "Which format is exactly twice as popular as E-books?", options: ["Print", "Audio", "Neither", "Both"], answer: 0 },
+        { title: "Evidence 02: Waste Analysis", type: "text", content: "♻️ Plastic: 55% | 🍎 Food: 25% | 📦 Paper: 20%", question: "Which material makes up more than half of the total waste?", options: ["Food", "Paper", "Plastic", "None of these"], answer: 2 },
+        { title: "Evidence 03: Screen Time", type: "bar", data: [{label: "Mon", val: 30}, {label: "Wed", val: 50}, {label: "Fri", val: 90}], question: "What is the general trend of screen time as the week progresses?", options: ["Decreasing", "Increasing", "Staying Same", "Fluctuating"], answer: 1 },
+        { title: "Evidence 04: Library Visits", type: "bar", data: [{label: "8am", val: 20}, {label: "12pm", val: 85}, {label: "4pm", val: 40}], question: "At what time is the library most crowded?", options: ["8:00 AM", "12:00 PM", "4:00 PM", "All day"], answer: 1 },
+        { title: "Evidence 05: Social Media", type: "text", content: "📸 Photo App: 4 hours | 🎥 Video App: 8 hours", question: "How much more time is spent on Video than Photos?", options: ["2 hours", "Double the time", "Half the time", "4 minutes"], answer: 1 },
+        { title: "Evidence 06: Pet Owners", type: "bar", data: [{label: "Dogs", val: 70}, {label: "Cats", val: 65}, {label: "Fish", val: 15}], question: "Which pet is the LEAST common among students?", options: ["Dogs", "Cats", "Fish", "Birds"], answer: 2 },
+        { title: "Evidence 07: Snack Survey", type: "text", content: "🍎 Fruit: 40 votes | 🍪 Cookies: 35 votes | 🍟 Chips: 25 votes", question: "Which snack won the survey by 5 votes over its closest rival?", options: ["Chips", "Cookies", "Fruit", "None"], answer: 2 },
+        { title: "Evidence 08: Daily Water Use", type: "bar", data: [{label: "Shower", val: 60}, {label: "Teeth", val: 5}, {label: "Toilet", val: 35}], question: "What activity uses the most water daily?", options: ["Brushing Teeth", "Showering", "Flushing", "Cooking"], answer: 1 },
+        { title: "Evidence 09: Transport to School", type: "text", content: "🚌 Bus: 60% | 🚗 Car: 30% | 🚲 Bike: 10%", question: "True or False: Most students use a motorized vehicle to get to school.", options: ["True", "False", "Not enough data", "Only on Fridays"], answer: 0 },
+        { title: "Evidence 10: Hobby Interest", type: "bar", data: [{label: "Sports", val: 50}, {label: "Art", val: 50}, {label: "Gaming", val: 90}], question: "Which two hobbies have equal student interest?", options: ["Sports & Gaming", "Art & Gaming", "Sports & Art", "None"], answer: 2 },
+        { title: "Evidence 11: Study Time", type: "text", content: "📖 English: 45m | 🔢 Math: 60m | 🧪 Science: 30m", question: "How many total minutes are spent on English and Science combined?", options: ["90 min", "75 min", "105 min", "60 min"], answer: 1 },
+        { title: "Evidence 12: Weather Trends", type: "bar", data: [{label: "Sunny", val: 90}, {label: "Rainy", val: 10}], question: "Based on this data, what would be the best item to pack for a trip?", options: ["Umbrella", "Sunglasses", "Snow Boots", "Raincoat"], answer: 1 }
+    ];
+
+    let currentQuestion = 0;
+    let score = 0;
+
+    function startGame() {
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        const q = questions[currentQuestion];
+        document.getElementById('level-num').innerText = currentQuestion + 1;
+        document.getElementById('info-title').innerText = q.title;
+        document.getElementById('question-text').innerText = q.question;
+        document.getElementById('feedback').innerText = "";
+        document.getElementById('progress-fill').style.width = ((currentQuestion / questions.length) * 100) + "%";
+        
+        const visualArea = document.getElementById('visual-area');
+        visualArea.innerHTML = "";
+
+        if(q.type === "bar") {
+            const container = document.createElement('div');
+            container.className = "chart-container";
+            q.data.forEach(item => {
+                const bar = document.createElement('div');
+                bar.className = "bar";
+                bar.style.height = "0%";
+                setTimeout(() => { bar.style.height = item.val + "%"; }, 100);
+                bar.innerHTML = `<span class="bar-label">${item.label}</span>`;
+                container.appendChild(bar);
+            });
+            visualArea.appendChild(container);
+        } else {
+            visualArea.innerHTML = `<div style="font-size: 1.4rem; padding: 20px; border: 1px solid #ccc; background: #fff;">${q.content}</div>`;
+        }
+
+        const optionsGrid = document.getElementById('options');
+        optionsGrid.innerHTML = "";
+        q.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(index, btn);
+            optionsGrid.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(idx, btn) {
+        const correct = questions[currentQuestion].answer;
+        const allBtns = document.querySelectorAll('#options button');
+        allBtns.forEach(b => b.disabled = true);
+
+        if(idx === correct) {
+            score += 100;
+            btn.classList.add('correct');
+            document.getElementById('feedback').innerText = "✔️ EVIDENCE VERIFIED!";
+            document.getElementById('score').innerText = score;
+        } else {
+            btn.classList.add('wrong');
+            document.getElementById('feedback').innerText = "❌ ERRONEOUS ANALYSIS!";
+            allBtns[correct].classList.add('correct');
+        }
+
+        setTimeout(() => {
+            currentQuestion++;
+            if(currentQuestion < questions.length) {
+                loadQuestion();
+            } else {
+                showEndScreen();
+            }
+        }, 1800);
+    }
+
+    function showEndScreen() {
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('end-screen').classList.remove('hidden');
+        let rank = "ROOKIE";
+        if(score >= 1000) rank = "MASTER DETECTIVE";
+        else if(score >= 700) rank = "SENIOR INVESTIGATOR";
+
+        document.getElementById('final-score').innerHTML = `
+            <h2>FINAL RANK: ${rank}</h2>
+            <p style="font-size: 1.5rem;">Total Points: ${score}</p>
+            <p>You analyzed ${questions.length} pieces of evidence.</p>
+        `;
+    }
+</script>
+
+</body>
+</html>
